@@ -412,17 +412,39 @@ for (let i = 0; i < locationsData.length; i++) {
   }
 
   // chaos_injection 
-  if (loc.chaos_injection && loc.chaos_injection.enabled) {
-    doc.setIn(["http", "servers", 0, "location", i, "chaos_injection"], loc.chaos_injection);
+  if (loc.chaos_injection) {
+    const chaosData = loc.chaos_injection;
+    const tieneValoresChaos = 
+      (chaosData.latency !== null && chaosData.latency !== undefined) ||
+      chaosData.abort === true ||
+      (chaosData.error !== null && chaosData.error !== undefined && !isNaN(chaosData.error)) ||
+      (chaosData.probability !== null && chaosData.probability !== undefined && chaosData.probability > 0);
+    
+    if (tieneValoresChaos) {
+      doc.setIn(["http", "servers", 0, "location", i, "chaos_injection"], chaosData);
+    } else {
+      doc.deleteIn(["http", "servers", 0, "location", i, "chaos_injection"]);
+    }
   } else if (loc.chaos_injection === undefined && orig.chaos_injection) {
     doc.setIn(["http", "servers", 0, "location", i, "chaos_injection"], orig.chaos_injection);
+  } else if (!loc.chaos_injection && orig.chaos_injection) {
+    doc.deleteIn(["http", "servers", 0, "location", i, "chaos_injection"]);
   }
 
   // async
-  if (loc.async && loc.async.enabled) {
-    doc.setIn(["http", "servers", 0, "location", i, "async"], loc.async);
+  if (loc.async) {
+    const asyncData = loc.async;
+    const tieneValoresAsync = asyncData.url && asyncData.method && asyncData.timeout;
+    
+    if (tieneValoresAsync) {
+      doc.setIn(["http", "servers", 0, "location", i, "async"], asyncData);
+    } else {
+      doc.deleteIn(["http", "servers", 0, "location", i, "async"]);
+    }
   } else if (loc.async === undefined && orig.async) {
     doc.setIn(["http", "servers", 0, "location", i, "async"], orig.async);
+  } else if (!loc.async && orig.async) {
+    doc.deleteIn(["http", "servers", 0, "location", i, "async"]);
   }
 }
 
